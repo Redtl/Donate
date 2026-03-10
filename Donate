@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EVRUS - Donation Alert</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --color-lime: #cbf300;
+            --color-violet: #5525ed;
+            --color-bg: rgba(5, 5, 5, 0.95);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: transparent; 
+            color: white;
+            font-family: 'Share Tech Mono', monospace;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        body:not(.obs-mode) {
+            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-color: #111;
+        }
+
+        .font-teko { font-family: 'Teko', sans-serif; }
+        
+        .sci-fi-box {
+            clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px));
+            border-left: 8px solid var(--color-lime);
+            border-right: 8px solid var(--color-violet);
+        }
+
+        .alert-container {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(200px) scale(0.9);
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+            width: 800px;
+        }
+
+        .alert-container.active {
+            transform: translateX(-50%) translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .alert-container.glitch-out {
+            animation: finalGlitch 0.4s forwards;
+        }
+
+        @keyframes finalGlitch {
+            0% { transform: translateX(-50%) scale(1); opacity: 1; filter: hue-rotate(0deg); }
+            20% { transform: translateX(-52%) scale(1.02) skewX(5deg); opacity: 0.8; filter: hue-rotate(90deg); }
+            40% { transform: translateX(-48%) scale(0.98) skewX(-5deg); opacity: 1; filter: invert(1); }
+            60% { transform: translateX(-50%) scale(1.05); opacity: 0.5; filter: hue-rotate(180deg); }
+            100% { transform: translateX(-50%) translateY(-50px) scale(0.8); opacity: 0; filter: hue-rotate(0deg); }
+        }
+
+        .glitch-text {
+            position: relative;
+            display: inline-block;
+            color: white;
+            z-index: 1;
+        }
+        
+        .glitch-text::before, .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: -1;
+        }
+        
+        .active .glitch-text::before {
+            left: 3px;
+            text-shadow: -2px 0 var(--color-lime);
+            animation: glitch-anim-1 2s infinite linear alternate-reverse;
+        }
+        
+        .active .glitch-text::after {
+            left: -3px;
+            text-shadow: -2px 0 var(--color-violet);
+            animation: glitch-anim-2 2.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim-1 {
+            0% { clip-path: inset(20% 0 80% 0); transform: translate(-2px, 1px); }
+            20% { clip-path: inset(60% 0 10% 0); transform: translate(2px, -1px); }
+            40% { clip-path: inset(40% 0 50% 0); transform: translate(-2px, 2px); }
+            60% { clip-path: inset(80% 0 5% 0); transform: translate(2px, -2px); }
+            80% { clip-path: inset(10% 0 70% 0); transform: translate(-2px, 1px); }
+            100% { clip-path: inset(30% 0 40% 0); transform: translate(2px, -1px); }
+        }
+
+        @keyframes glitch-anim-2 {
+            0% { clip-path: inset(10% 0 60% 0); transform: translate(2px, -1px); }
+            20% { clip-path: inset(80% 0 5% 0); transform: translate(-2px, 2px); }
+            40% { clip-path: inset(30% 0 20% 0); transform: translate(2px, -1px); }
+            60% { clip-path: inset(70% 0 10% 0); transform: translate(-2px, 1px); }
+            80% { clip-path: inset(40% 0 50% 0); transform: translate(2px, -2px); }
+            100% { clip-path: inset(5% 0 80% 0); transform: translate(-2px, 1px); }
+        }
+
+        .scanline {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 50%, rgba(203, 243, 0, 0.05) 51%);
+            background-size: 100% 4px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .typewriter {
+            overflow: hidden;
+            white-space: nowrap;
+            margin: 0 auto;
+            border-right: 2px solid var(--color-lime);
+            animation: blink-caret .75s step-end infinite;
+        }
+
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: var(--color-lime); }
+        }
+
+        #test-panel {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            border: 1px solid var(--color-lime);
+            padding: 15px 25px;
+            display: flex;
+            gap: 15px;
+            z-index: 1000;
+        }
+        
+        #ws-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            font-size: 10px;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            background: #333;
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+
+        #ws-status.connected {
+            color: var(--color-lime);
+            border-color: var(--color-lime);
+        }
+        
+        button {
+            background: var(--color-lime);
+            color: black;
+            border: none;
+            padding: 8px 16px;
+            font-family: 'Teko', sans-serif;
+            font-size: 18px;
+            text-transform: uppercase;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover { background: white; }
+
+    </style>
+</head>
+<body>
+
+    <div id="ws-status">Streamer.bot: Offline</div>
+
+    <div id="test-panel">
+        <button onclick="triggerAlert('CYBER_NINJA', '1500 RUB', 'Отличный стрим, продолжай в том же духе!')">Тест Доната</button>
+        <button onclick="downloadWidget()" style="background: var(--color-violet); color: white;">Скачать HTML</button>
+    </div>
+
+    <div id="alert-wrapper" class="alert-container">
+        <div class="flex justify-between items-end mb-2 px-2">
+            <div class="text-[var(--color-lime)] text-sm tracking-widest flex items-center gap-2 font-bold uppercase">
+                <div class="w-2 h-2 bg-[var(--color-lime)] animate-pulse"></div>
+                Funds Transfer Detected
+            </div>
+            <div class="text-xs text-gray-500">SYS.REQ // <span id="alert-id">#0000</span></div>
+        </div>
+
+        <div class="sci-fi-box relative bg-[var(--color-bg)] p-8 overflow-hidden shadow-[0_0_30px_rgba(203,243,0,0.1)]">
+            <div class="scanline"></div>
+            <div class="relative z-20 flex flex-col">
+                <div class="flex justify-between items-start border-b border-white/10 pb-4 mb-4">
+                    <div>
+                        <div class="text-[10px] text-gray-400 mb-1 uppercase tracking-widest">SENDER_ID</div>
+                        <h1 id="alert-name" class="font-teko text-7xl font-bold uppercase leading-none tracking-tight glitch-text text-white" data-text="USERNAME">
+                            USERNAME
+                        </h1>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-gray-400 mb-1 uppercase tracking-widest">CREDITS</div>
+                        <h2 id="alert-amount" class="font-teko text-6xl font-bold uppercase leading-none text-[var(--color-lime)]">
+                            0 RUB
+                        </h2>
+                    </div>
+                </div>
+                <div class="bg-black/50 p-4 border border-white/5 relative min-h-[80px]">
+                    <div class="absolute top-0 left-0 w-2 h-2 border-t border-l border-[var(--color-lime)]"></div>
+                    <div class="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-[var(--color-lime)]"></div>
+                    <p id="alert-message" class="text-lg text-gray-200" style="white-space: pre-wrap; word-break: break-word;"></p>
+                </div>
+            </div>
+            <div class="absolute right-0 top-0 font-teko text-[15rem] text-white/5 font-bold pointer-events-none leading-none transform translate-x-10 -translate-y-10 z-0">
+                $
+            </div>
+        </div>
+        <div class="w-full h-1 bg-white/10 mt-4 relative overflow-hidden">
+            <div id="alert-progress" class="absolute top-0 left-0 h-full bg-[var(--color-violet)] w-0"></div>
+        </div>
+    </div>
+
+    <script>
+        // Режим OBS
+        if (window.location.search.includes('obs=true') || window.obsstudio) {
+            document.body.classList.add('obs-mode');
+            document.getElementById('test-panel').style.display = 'none';
+            document.getElementById('ws-status').style.display = 'none';
+        }
+
+        let isAlertActive = false;
+        let alertQueue = [];
+
+        function triggerAlert(name, amount, message) {
+            if (isAlertActive) {
+                alertQueue.push({ name, amount, message });
+                return;
+            }
+
+            isAlertActive = true;
+            const wrapper = document.getElementById('alert-wrapper');
+            const nameEl = document.getElementById('alert-name');
+            const amountEl = document.getElementById('alert-amount');
+            const messageEl = document.getElementById('alert-message');
+            const progressEl = document.getElementById('alert-progress');
+            
+            nameEl.innerText = name;
+            nameEl.setAttribute('data-text', name);
+            amountEl.innerText = amount;
+            
+            wrapper.classList.remove('glitch-out');
+            progressEl.style.transition = 'none';
+            progressEl.style.width = '0%';
+            messageEl.innerText = '';
+            
+            setTimeout(() => {
+                wrapper.classList.add('active');
+                setTimeout(() => { typeWriter(message || 'NO_MESSAGE_PROVIDED', messageEl, 0); }, 800);
+                setTimeout(() => {
+                    progressEl.style.transition = 'width 6s linear';
+                    progressEl.style.width = '100%';
+                }, 100);
+                setTimeout(() => {
+                    wrapper.classList.remove('active');
+                    wrapper.classList.add('glitch-out');
+                    setTimeout(() => {
+                        isAlertActive = false;
+                        if (alertQueue.length > 0) {
+                            const nextAlert = alertQueue.shift();
+                            triggerAlert(nextAlert.name, nextAlert.amount, nextAlert.message);
+                        }
+                    }, 600);
+                }, 7000);
+            }, 100);
+        }
+
+        function typeWriter(text, element, i) {
+            if (i < text.length) {
+                element.innerHTML += text.charAt(i);
+                setTimeout(() => typeWriter(text, element, i + 1), 30);
+            }
+        }
+
+        // --- Streamer.bot WebSocket Logic ---
+        function connectWS() {
+            const statusEl = document.getElementById('ws-status');
+            const socket = new WebSocket('ws://127.0.0.1:8080/');
+
+            socket.onopen = () => {
+                statusEl.innerText = 'Streamer.bot: Online';
+                statusEl.classList.add('connected');
+                
+                // Подписка на все возможные события донатов и сабов
+                socket.send(JSON.stringify({
+                    "request": "Subscribe",
+                    "events": {
+                        "DonationAlerts": ["Donation"],
+                        "Twitch": ["Cheer", "Subscription", "Resub", "GiftSubscription", "GiftBomb"],
+                        "YouTube": ["SuperChat", "SuperSticker", "Membership"]
+                    },
+                    "id": "marathon-alert"
+                }));
+            };
+
+            socket.onclose = () => {
+                statusEl.innerText = 'Streamer.bot: Offline';
+                statusEl.classList.remove('connected');
+                setTimeout(connectWS, 5000); 
+            };
+
+            socket.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                console.log("Raw Message from Bot:", msg); // Для отладки в F12
+
+                // Обработка DonationAlerts
+                if (msg.event && msg.event.source === 'DonationAlerts' && msg.event.type === 'Donation') {
+                    const d = msg.data;
+                    triggerAlert(d.username || 'Anonymous', `${d.amount} ${d.currency}`, d.message);
+                }
+
+                // Обработка Twitch Bits
+                if (msg.event && msg.event.source === 'Twitch' && msg.event.type === 'Cheer') {
+                    const d = msg.data;
+                    triggerAlert(d.user_name, `${d.bits} BITS`, d.message);
+                }
+
+                // Обработка Twitch Sub
+                if (msg.event && msg.event.source === 'Twitch' && (msg.event.type === 'Subscription' || msg.event.type === 'Resub')) {
+                    const d = msg.data;
+                    triggerAlert(d.user_name, `NEW SUB`, `Level: ${d.tier}`);
+                }
+            };
+        }
+
+        connectWS();
+
+        function downloadWidget() {
+            const htmlContent = document.documentElement.cloneNode(true);
+            const ui = htmlContent.querySelector('#test-panel');
+            if(ui) ui.remove();
+            const blob = new Blob(["<!DOCTYPE html>\n" + htmlContent.outerHTML], {type: 'text/html'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'EVRUS_Donation_Alert.html';
+            a.click();
+        }
+    </script>
+</body>
+</html>
